@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+
+<title>CGW: texture rotation around a point</title>
+<style>
+    body {
+        background-color: #EEEEEE;
+    }
+    .slider-row {
+        margin: 6px 0;
+    }
+    .slider-row input {
+        width: 300px;
+        vertical-align: middle;
+    }
+</style>
+
+<script src="./Utils/trackball-rotator.js"></script>
+<script src="./Utils/m4.js"></script>
+<script src="./shader.gpu"></script>
+<script src="./main.js"></script>
+
+</head>
+<body onload="init()">
+
+<h2>CGW: Operations on texture coordinates &mdash; rotation of the texture around a user specified point</h2>
+
+<p id="message">Drag your mouse on the surface to rotate it.<br>
+(On a touch screen, you can use your finger.)<br>
+Keys: <b>A</b>/<b>D</b> &mdash; move the pivot along <i>u</i>, <b>W</b>/<b>S</b> &mdash; along <i>v</i>,
+<b>Q</b>/<b>E</b> &mdash; rotate the texture, <b>R</b> &mdash; reset the rotation.</p>
+
+<p>Pivot (red point): <b id="valuePivot"></b></p>
+<div class="slider-row">
+    <label for="sliderAngle">Texture rotation angle: <b id="valueAngle">0&deg;</b></label><br>
+    <input type="range" id="sliderAngle" min="-180" max="180" step="1" value="0">
+</div>
+
+<div class="slider-row">
+    <label for="sliderU">U granularity: <b id="valueU">40</b></label><br>
+    <input type="range" id="sliderU" min="3" max="200" step="1" value="40">
+</div>
+<div class="slider-row">
+    <label for="sliderV">V granularity: <b id="valueV">20</b></label><br>
+    <input type="range" id="sliderV" min="3" max="200" step="1" value="20">
+</div>
+
+<div class="slider-row">
+    <label><input type="checkbox" id="useNormalMap" checked style="width:auto"> Use normal map</label>
+</div>
+
+<div id="canvas-holder">
+   <canvas width="600" height="600" id="webglcanvas" style="background-color:red"></canvas>
+</div>
+
+
+</body></html>

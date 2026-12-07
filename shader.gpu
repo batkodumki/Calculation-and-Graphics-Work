@@ -1,0 +1,110 @@
+const vertexShaderSource = `
+attribute vec3 vertex;
+attribute vec3 normal;
+attribute vec3 tangent;
+attribute vec2 texCoord;
+
+uniform mat4 ModelViewMatrix;
+uniform mat4 ProjectionMatrix;
+uniform mat3 NormalMatrix;
+
+uniform vec2  texPivot;
+uniform float texAngle;
+
+varying vec3 vEyePos;
+varying vec2 vTexCoord;
+varying vec3 vT;
+varying vec3 vB;
+varying vec3 vN;
+
+void main() {
+    vec4 eyePos = ModelViewMatrix * vec4(vertex, 1.0);
+
+    vec3 N = normalize(NormalMatrix * normal);
+    vec3 T = (ModelViewMatrix * vec4(tangent, 0.0)).xyz;
+
+    T = normalize(T - dot(T, N) * N);
+    vec3 B = cross(N, T);
+
+    vEyePos   = eyePos.xyz;
+
+    float c = cos(texAngle), s = sin(texAngle);
+    vec2 d = texCoord - texPivot;
+    vTexCoord = texPivot + vec2(c * d.x - s * d.y, s * d.x + c * d.y);
+
+    vT = T;
+    vB = B;
+    vN = N;
+
+    gl_Position = ProjectionMatrix * eyePos;
+}`;
+
+const fragmentShaderSource = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+   precision highp float;
+#else
+   precision mediump float;
+#endif
+
+uniform sampler2D diffuseMap;
+uniform sampler2D specularMap;
+uniform sampler2D normalMap;
+uniform vec3  lightPosition;
+uniform bool  useNormalMap;
+uniform float texAngle;
+
+varying vec3 vEyePos;
+varying vec2 vTexCoord;
+varying vec3 vT;
+varying vec3 vB;
+varying vec3 vN;
+
+void main() {
+    vec3 N = normalize(vN);
+    if (useNormalMap) {
+        vec3 n = texture2D(normalMap, vTexCoord).rgb * 2.0 - 1.0;
+        float c = cos(texAngle), s = sin(texAngle);
+        n.xy = vec2(c * n.x + s * n.y, -s * n.x + c * n.y);
+        mat3 TBN = mat3(normalize(vT), normalize(vB), N);
+        N = normalize(TBN * n);
+    }
+
+    vec3 L = normalize(lightPosition - vEyePos);
+    vec3 V = vec3(0.0, 0.0, 1.0);
+    vec3 R = reflect(-L, N);
+
+    vec3 Ia = vec3(0.25);
+    vec3 Id = vec3(1.0);
+    vec3 Is = vec3(1.0);
+    float shininess = 40.0;
+
+    float diff = max(dot(N, L), 0.0);
+    float spec = diff > 0.0 ? pow(max(dot(R, V), 0.0), shininess) : 0.0;
+
+    vec3  diffTex = texture2D(diffuseMap,  vTexCoord).rgb;
+    float specTex = texture2D(specularMap, vTexCoord).r;
+
+    vec3 ambient  = Ia * diffTex;
+    vec3 diffuse  = Id * diffTex * diff;
+    vec3 specular = Is * specTex * spec;
+
+    gl_FragColor = vec4(ambient + diffuse + specular, 1.0);
+}`;
+
+const markerVertexShaderSource = `
+attribute vec3 vertex;
+uniform mat4 ModelViewMatrix;
+uniform mat4 ProjectionMatrix;
+void main() {
+    gl_Position = ProjectionMatrix * ModelViewMatrix * vec4(vertex, 1.0);
+    gl_PointSize = 14.0;
+}`;
+
+const markerFragmentShaderSource = `
+precision mediump float;
+void main() {
+    vec2 p = gl_PointCoord - 0.5;
+    float r = length(p);
+    if (r > 0.5) discard;
+    gl_FragColor = r > 0.36 ? vec4(0.0, 0.0, 0.0, 1.0) : vec4(1.0, 0.1, 0.1, 1.0);
+}`;
